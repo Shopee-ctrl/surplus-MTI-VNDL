@@ -1,951 +1,610 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đối Chiếu Chấm Công & Lịch Làm Việc - Kho VNDB</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTI SYSTEM - Fast Lookup Edition</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #151e2e;
+            --input: #1c2a40;
+            --border: #2b405c;
+            --cyan: #00d2ff;
+            --gray: #6b83a6;
+            --green: #10b981;
+            --red: #ef4444;
+            --yellow: #fbbf24;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+        body { background: var(--bg); color: var(--white); padding: 8px; height: 100vh; overflow: hidden; font-size: 12px; }
+        .page-title { height: 23px; color: var(--cyan); font-size: 18px; font-weight: bold; }
+        .help { position: absolute; top: 8px; right: 12px; color: var(--gray); font-size: 11px; }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            grid-template-rows: 480px 1fr;
+            gap: 10px;
+            height: calc(100vh - 31px);
+        }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: 10px; min-height: 0; display: flex; flex-direction: column; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; color: var(--cyan); font-size: 12px; font-weight: bold; margin-bottom: 8px; text-transform: uppercase; }
+        .header-right { display: flex; align-items: center; gap: 10px; color: var(--gray); font-size: 10px; }
+
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+        label { color: var(--gray); font-size: 10px; font-weight: bold; }
+
+        input[type="text"], input[type="date"], input[type="number"], select {
+            width: 100%; height: 32px; background: var(--input); color: var(--white); border: 1px solid var(--border); border-radius: 4px; padding: 0 9px; outline: none; font-size: 12px;
+        }
+        input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 4px rgba(0, 210, 255, .5); }
+
+        .condition-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+        .condition-item { height: 30px; display: flex; align-items: center; gap: 5px; padding: 0 7px; background: var(--input); border-radius: 3px; cursor: pointer; font-size: 10px; font-weight: bold; white-space: nowrap; }
+        .condition-item input { accent-color: var(--cyan); }
+        .condition-item.good { color: #00d084; }
+        .condition-item.damage { color: #ff4545; }
+        .condition-item.wrong { color: var(--yellow); }
+
+        #correctSkuBox input { border-color: var(--yellow); }
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+        .btn-action { height: 32px; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold; }
+        .btn-action:disabled { opacity: .6; cursor: wait; }
+        .btn-query { background: var(--cyan); color: #001018; }
+        .btn-done { background: var(--green); color: #fff; }
+        .btn-reload { background: #1f2937; color: #fff; border: 1px solid var(--border); border-radius: 3px; padding: 3px 7px; cursor: pointer; font-size: 10px; }
+
+        .placeholder-box { flex: 1; min-height: 0; border: 1px dashed var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--gray); text-align: center; font-style: italic; }
+        .inventory-content { width: 100%; height: 100%; padding: 8px; overflow: auto; text-align: left; font-style: normal; }
+        .inventory-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11px; }
+        .inventory-table th, .inventory-table td { padding: 6px; border: 1px solid var(--border); text-align: left; vertical-align: top; word-break: break-word; overflow-wrap: anywhere; }
+        .inventory-table th { background: #1c2a40; color: var(--gray); white-space: nowrap; }
+        
+        .inventory-table th:nth-child(1), .inventory-table td:nth-child(1) { width: 17%; }
+        .inventory-table th:nth-child(2), .inventory-table td:nth-child(2) { width: 43%; }
+        .inventory-table th:nth-child(3), .inventory-table td:nth-child(3) { width: 12%; text-align: center; }
+        .inventory-table th:nth-child(4), .inventory-table td:nth-child(4) { width: 28%; }
+
+        .table-container { flex: 1; overflow: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        th { position: sticky; top: 0; background: #1c2a40; color: var(--gray); padding: 8px; text-align: left; white-space: nowrap; }
+        td { padding: 8px; border-bottom: 1px solid #203047; color: #d1d5db; }
+        .btn-delete { background: var(--red); color: #fff; border: none; border-radius: 3px; padding: 4px 7px; cursor: pointer; font-size: 10px; }
+
+        @media (max-width: 900px) {
+            body { height: auto; overflow: auto; }
+            .dashboard { display: flex; flex-direction: column; height: auto; }
+            .card { min-height: 300px; }
+        }
+    </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="bg-blue-600 p-2 rounded-lg font-bold text-lg tracking-wider">VNDB</div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold leading-tight">Hệ Thống Đối Chiếu Chấm Công & Lịch Làm Việc</h1>
-          <p class="text-xs text-slate-400">
-            Ngày dữ liệu: <span id="headerDateDisplay" class="text-slate-200 font-medium">07/12/2026</span>
-            • Nguồn thực tế: WH26120700004VNH • Nguồn kế hoạch: Sheet "Lịch làm"
-          </p>
+<body>
+
+<div class="page-title">MTI SYSTEM</div>
+<div class="help">? HELP</div>
+
+<div class="dashboard">
+
+    <!-- KHUNG 1 -->
+    <div class="card">
+        <div class="card-header">1. NHẬP DỮ LIỆU</div>
+
+        <div class="form-row-2">
+            <div class="form-group">
+                <label>INBOUND DATE</label>
+                <input type="date" id="inboundDate">
+            </div>
+            <div class="form-group">
+                <label>WAREHOUSE (KHO)</label>
+                <select id="warehouse">
+                    <option value="VNA">VNA</option>
+                    <option value="VNNL">VNNL</option>
+                    <option value="VNVL">VNVL</option>
+                    <option value="VNG">VNG</option>
+                    <option value="VNSL">VNSL</option>
+                    <option value="VNS">VNS</option>
+                    <option value="VNBD2">VNBD2</option>
+                    <option value="VNDL">VNDL</option>
+                </select>
+            </div>
         </div>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5">
-          <button onclick="shiftDate(-1)" title="Ngày trước" class="px-1.5 py-0.5 text-xs text-slate-300 hover:text-white hover:bg-slate-700 rounded transition">◀</button>
-          <label for="selectedDateInput" class="text-xs text-slate-300 font-medium whitespace-nowrap">📅 Ngày chọn:</label>
-          <input
-            type="date"
-            id="selectedDateInput"
-            value="2026-12-07"
-            onchange="onDateChange()"
-            class="bg-transparent text-white text-xs sm:text-sm font-medium focus:outline-none cursor-pointer"
-          />
-          <button onclick="shiftDate(1)" title="Ngày sau" class="px-1.5 py-0.5 text-xs text-slate-300 hover:text-white hover:bg-slate-700 rounded transition">▶</button>
+        <div class="form-row-2">
+            <div class="form-group">
+                <label>STAFF (NGƯỜI NHẬP)</label>
+                <input type="text" id="staff" placeholder="Nhập tên...">
+            </div>
+            <div class="form-group">
+                <label>SHIPPING ID</label>
+                <input type="text" id="shippingId" placeholder="Nhập Shipping ID...">
+            </div>
         </div>
 
-        <button onclick="openScheduleModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-3.5 py-2 rounded-lg shadow transition flex items-center gap-2">
-          <span>📋</span> Đồng bộ / Nhập "Lịch làm"
-        </button>
-        <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-3.5 py-2 rounded-lg shadow transition flex items-center gap-2">
-          <span>📥</span> Xuất CSV Đối chiếu
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
-    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-      <div class="text-sm text-blue-900">
-        <span class="font-semibold">Trạng thái kết nối Sheet "Lịch làm":</span>
-        <span id="scheduleStatusText">Đang dùng số liệu thực tế từ hệ thống chấm công cho ngày <b id="statusDateLabel">07/12/2026</b>. Bạn có thể chọn ngày khác ở thanh trên, sửa trực tiếp số kế hoạch ở bảng ca dưới đây hoặc nhấn <b>Đồng bộ / Nhập "Lịch làm"</b> để dán danh sách nhân sự từ Google Sheet.</span>
-      </div>
-      <a href="https://docs.google.com/spreadsheets/d/1h4Gac2wrvKuaYgpG9i7ZsniJqU4twFYrGyJokSrYTjE/edit?gid=1989714016#gid=1989714016" target="_blank" class="text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap bg-white px-3 py-1.5 rounded-lg border border-blue-200 shadow-sm">
-        Mở Google Sheet gốc ↗
-      </a>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Tổng Nhân Sự Thực Tế</div>
-        <div class="mt-1 flex items-baseline justify-between">
-          <span id="kpiTotalActual" class="text-2xl font-bold text-slate-900 tabular-nums">0</span>
-          <span id="kpiTotalPlanBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">KH: 0</span>
+        <div class="form-group">
+            <label>MTB</label>
+            <input type="text" id="mtb" placeholder="Nhập MTB...">
         </div>
-        <div id="kpiHeadcountSub" class="mt-1 text-xs text-slate-500">Đang cập nhật...</div>
-      </div>
 
-      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Đi Làm Đúng / Sớm Giờ</div>
-        <div class="mt-1 flex items-baseline justify-between">
-          <span id="kpiOnTime" class="text-2xl font-bold text-emerald-600 tabular-nums">0</span>
-          <span id="kpiOnTimePct" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0%</span>
+        <div class="form-row-2">
+            <div class="form-group">
+                <label>INPUT SKU ID (BẮN MÃ)</label>
+                <input type="text" id="inputSku" placeholder="Input SKU/UPC...">
+            </div>
+            <div class="form-group">
+                <label>QTY (SỐ LƯỢNG)</label>
+                <input type="number" id="inputQty" value="1" min="1">
+            </div>
         </div>
-        <div class="mt-1 text-xs text-slate-500">Vào ca trước hoặc đúng giờ quy định</div>
-      </div>
 
-      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Đi Muộn (Late In)</div>
-        <div class="mt-1 flex items-baseline justify-between">
-          <span id="kpiLateIn" class="text-2xl font-bold text-amber-600 tabular-nums">0</span>
-          <span id="kpiLateInPct" class="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">0%</span>
+        <div class="form-group">
+            <label>CONDITION</label>
+            <div class="condition-group">
+                <label class="condition-item good">
+                    <input type="radio" name="condition" value="GOOD" checked> GOOD
+                </label>
+                <label class="condition-item damage">
+                    <input type="radio" name="condition" value="DAMAGE"> DAMAGE
+                </label>
+                <label class="condition-item wrong">
+                    <input type="radio" name="condition" value="SAI HÀNG"> SAI HÀNG
+                </label>
+            </div>
         </div>
-        <div class="mt-1 text-xs text-slate-500">Cần kiểm tra lý do trễ giờ vào ca</div>
-      </div>
 
-      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Về Sớm / Thiếu Công</div>
-        <div class="mt-1 flex items-baseline justify-between">
-          <span id="kpiEarlyOut" class="text-2xl font-bold text-rose-600 tabular-nums">0</span>
-          <span id="kpiMissingOut" class="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">0 lỗi Out</span>
+        <div id="correctSkuBox" class="form-group" style="display:none;">
+            <label style="color:#fbbf24;">SKU ĐÚNG</label>
+            <input type="text" id="correctSku" placeholder="Nhập hoặc quét SKU đúng...">
         </div>
-        <div class="mt-1 text-xs text-slate-500">Về trước giờ kết thúc hoặc chưa đủ giờ</div>
-      </div>
 
-      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs font-medium text-slate-500 uppercase">Tổng Giờ Công Thực Tế</div>
-        <div class="mt-1 flex items-baseline justify-between">
-          <span id="kpiTotalHours" class="text-2xl font-bold text-blue-600 tabular-nums">0h</span>
-          <span id="kpiAvgHours" class="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">TB: 0h/người</span>
+        <div class="btn-grid">
+            <button class="btn-action btn-query" id="btnAdd">THÊM VÀO QUEUE</button>
+            <button class="btn-action btn-done" id="btnSave">DONE (LƯU SHEET)</button>
         </div>
-        <div class="mt-1 text-xs text-slate-500">Đã trừ thời gian nghỉ giữa ca</div>
-      </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-bold text-slate-800">Đối Chiếu Quân Số & Độ Đủ Ca Theo Khung Giờ</h2>
-            <p class="text-xs text-slate-500">Nhập số lượng nhân sự kế hoạch từ sheet "Lịch làm" vào cột Kế hoạch để tính chênh lệch</p>
-          </div>
-          <select id="groupByMode" onchange="renderSummaryTable()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 font-medium text-slate-700">
-            <option value="shift">Nhóm theo Khung Ca (Shift)</option>
-            <option value="team">Nhóm theo Bộ Phận (Team)</option>
-            <option value="agency">Nhóm theo Agency / Nguồn</option>
-          </select>
+    <!-- KHUNG 3 -->
+    <div class="card">
+        <div class="card-header">
+            <span>3. INVENTORY DETAILS</span>
+            <div class="header-right">
+                <span id="locCount">0 LOCATIONS</span>
+                <button class="btn-reload" id="btnResetInventory">↻ TẢI LẠI RAM</button>
+            </div>
         </div>
-        <div class="overflow-x-auto flex-1">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3 font-semibold">Phân Nhóm</th>
-                <th class="px-4 py-3 font-semibold text-center">Kế hoạch (Lịch làm)</th>
-                <th class="px-4 py-3 font-semibold text-center">Thực tế đi làm</th>
-                <th class="px-4 py-3 font-semibold text-center">Chênh lệch</th>
-                <th class="px-4 py-3 font-semibold text-center">Đủ ca (≥100% giờ)</th>
-                <th class="px-4 py-3 font-semibold text-center">Đi muộn</th>
-                <th class="px-4 py-3 font-semibold text-center">Tỷ lệ đáp ứng</th>
-              </tr>
-            </thead>
-            <tbody id="summaryTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
-          </table>
+        <div class="placeholder-box" id="inventoryBox">
+            Nhập SKU và nhấn Enter để tra dữ liệu
         </div>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
-        <div>
-          <h2 class="font-bold text-slate-800">Phân Bổ Trạng Thái Ca Làm</h2>
-          <p class="text-xs text-slate-500 mb-4">Tỷ trọng hoàn thành ca và tuân thủ giờ giấc</p>
-        </div>
-        <div class="relative h-60 w-full flex items-center justify-center">
-          <canvas id="statusChart"></canvas>
-        </div>
-        <div id="chartLegendNote" class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1"></div>
-      </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-5 border-b border-slate-100 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="font-bold text-slate-800 text-base">Bảng Chi Tiết Đối Chiếu Từng Nhân Sự</h2>
-            <p class="text-xs text-slate-500">Hiển thị giờ vào/ra thực tế, số phút đi muộn/về sớm, tổng giờ làm và đánh giá mức độ hoàn thành ca</p>
-          </div>
-          <div class="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
-            Đang hiển thị: <span id="filteredCount" class="font-bold text-slate-900">0</span> bản ghi
-          </div>
+    <!-- KHUNG 2 -->
+    <div class="card">
+        <div class="card-header">2. THÔNG TIN SKU VỪA BẮN</div>
+        <div class="placeholder-box" id="recentSkuBox">
+            Chưa có thông tin SKU
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Tìm Tên, Staff ID, Ops ID..." class="lg:col-span-2 text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <select id="filterShift" onchange="applyFilters()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
-            <option value="">Tất cả Khung Ca</option>
-          </select>
-          <select id="filterTeam" onchange="applyFilters()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
-            <option value="">Tất cả Bộ Phận</option>
-          </select>
-          <select id="filterAgency" onchange="applyFilters()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
-            <option value="">Tất cả Agency</option>
-          </select>
-          <select id="filterEval" onchange="applyFilters()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
-            <option value="">Tất cả Trạng Thái</option>
-            <option value="FULL_OK">Đủ ca & Đúng giờ</option>
-            <option value="LATE_IN">Đi muộn (Late In)</option>
-            <option value="EARLY_OUT">Về sớm / Thiếu giờ</option>
-            <option value="MISSING_OUT">Thiếu Clock-out / Lỗi thẻ</option>
-            <option value="ABSENT">Vắng mặt (Có lịch, ko đi)</option>
-            <option value="SHIFT_MISMATCH">Sai ca so với Lịch làm</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto max-h-[600px]">
-        <table class="w-full text-sm text-left border-collapse">
-          <thead class="bg-slate-100 text-slate-700 text-xs uppercase sticky top-0 z-10 shadow-sm">
-            <tr>
-              <th class="px-4 py-3 font-semibold">Mã NV / Ops ID</th>
-              <th class="px-4 py-3 font-semibold">Họ và Tên</th>
-              <th class="px-4 py-3 font-semibold">Bộ phận / Agency</th>
-              <th class="px-4 py-3 font-semibold">Ca Đăng Ký</th>
-              <th class="px-4 py-3 font-semibold text-center">Giờ Vào (In)</th>
-              <th class="px-4 py-3 font-semibold text-center">Giờ Ra (Out)</th>
-              <th class="px-4 py-3 font-semibold text-center">Giờ Công / KH</th>
-              <th class="px-4 py-3 font-semibold">Đánh Giá Đối Chiếu</th>
-            </tr>
-          </thead>
-          <tbody id="detailTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
-        </table>
-      </div>
     </div>
-  </main>
 
-  <div id="scheduleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-base">Đồng Bộ Dữ Liệu Từ Sheet "Lịch làm" (<span id="modalDateText">07/12/2026</span>)</h3>
-          <p class="text-xs text-slate-400">Copy trực tiếp các cột (Mã NV / Ops ID, Họ tên, Ca làm việc) từ Google Sheet và dán vào bên dưới</p>
+    <!-- KHUNG 4 -->
+    <div class="card">
+        <div class="card-header">
+            <span>4. QUEUE (DANH SÁCH ĐÃ BẮN)</span>
+            <div class="header-right">
+                <span id="queueCount">0 SKU</span>
+                <button class="btn-reload" id="btnClear">XÓA TẤT CẢ</button>
+            </div>
         </div>
-        <button onclick="closeScheduleModal()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
-      </div>
-      <div class="p-6 space-y-4">
-        <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 space-y-1">
-          <div class="font-semibold">Hướng dẫn thao tác nhanh từ Google Sheet "Lịch làm":</div>
-          <div>1. Mở sheet <b>"Lịch làm"</b>, bôi đen vùng dữ liệu nhân sự ngày <b id="modalGuideDateText">07/12/2026</b> (gồm các cột: <code>Staff ID</code> hoặc <code>Ops ID</code>, <code>Họ tên</code>, <code>Ca làm việc</code>).</div>
-          <div>2. Nhấn <b>Ctrl + C</b>, sau đó dán (<b>Ctrl + V</b>) vào ô bên dưới. Hệ thống sẽ lưu riêng theo ngày đang chọn và tự nhận diện người vắng mặt / lệch ca!</div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>MÃ SKU</th>
+                        <th>MTB</th>
+                        <th>TÌNH TRẠNG</th>
+                        <th>KHO / STAFF / SHIPPING ID</th>
+                        <th>SKU ĐÚNG</th>
+                        <th>SỐ LƯỢNG</th>
+                        <th>XÓA</th>
+                    </tr>
+                </thead>
+                <tbody id="queueTableBody">
+                    <tr>
+                        <td colspan="7" style="text-align:center; color:#6b83a6; padding:30px;">
+                            Chưa có SKU trong queue
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-        <textarea id="pasteScheduleInput" rows="8" placeholder="Ví dụ dán từ Excel / Google Sheets:&#10;S181627&#9;Nguyễn Thị Thúy Nga&#9;11:00-20:00&#10;S999999&#9;Nguyễn Văn A (Vắng mặt)&#9;08:00-17:00" class="w-full text-xs font-mono border border-slate-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        <div class="flex items-center justify-between pt-2">
-          <button onclick="resetScheduleData()" class="text-xs text-rose-600 hover:underline font-medium">Xóa lịch ngày này (Về mặc định)</button>
-          <div class="flex gap-2">
-            <button onclick="closeScheduleModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Đóng</button>
-            <button onclick="processPastedSchedule()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow">Áp Dụng Đối Chiếu</button>
-          </div>
-        </div>
-      </div>
     </div>
-  </div>
 
-  <script>
-    const RAW_DATA_BY_DATE = {
-      "2026-12-07": [
-        ["749274","S181627","Nguyễn Thị Thúy Nga","GRGR","Inbound","11:00-20:00","18:03:13","18:03:13",8.0,1.0,"Late In","Early Out"],
-        ["909981","S212778","Hoàng Thị Thanh Trang","MBB","Inbound","11:00-20:00","11:54:01","18:04:50",8.0,1.0,"Late In","Early Out"],
-        ["889152","S209046","Trần Vũ Kiều Nga","MBB","Inbound","11:00-20:00","11:53:59","18:01:20",8.0,1.0,"Late In","Early Out"],
-        ["584977","S126919","NGUYỄN THỊ HỒNG NGỌC","HT-VN","Inbound","11:00-20:00","11:05:12","",8.0,1.0,"Late In",""],
-        ["820995","S187740","Phan Thị Huyền Trang","HT-VN","Inbound","11:00-20:00","11:05:09","",8.0,1.0,"Late In",""],
-        ["930630","S218227","Phạm Hữu Tín","Agari","Inbound","11:00-20:00","11:05:07","20:02:29",8.0,1.0,"Late In","Late Out"],
-        ["856266","S204044","Dương Thị Hoài Thanh","MBB","Inbound","11:00-20:00","11:05:06","20:02:31",8.0,1.0,"Late In","Late Out"],
-        ["906512","S211993","Đào Thị Lành","MBB","Inbound","11:00-20:00","11:05:05","20:02:28",8.0,1.0,"Late In","Late Out"],
-        ["932646","S218593","NGUYỄN HỮU NGHỊ","GRGR","Inbound","10:00-19:00","10:14:54","19:05:47",8.0,1.0,"Late In","Late Out"],
-        ["920064","S216123","HUỲNH CÔNG HIẾU KỲ","GRGR","Outbound","10:00-19:00","10:14:41","17:59:18",8.0,1.0,"Late In","Early Out"],
-        ["928469","S217736","Ngô Kim Anh","MBB","Outbound","10:00-19:00","10:11:39","19:03:20",8.0,1.0,"Late In","Late Out"],
-        ["930327","S218131","Nguyễn Thị Hóa","MBB","Outbound","10:00-19:00","10:11:18","19:02:11",8.0,1.0,"Late In","Late Out"],
-        ["862293","S205561","BÙI THÀNH NHÂN","GRGR","Outbound","10:00-19:00","10:04:32","19:01:55",8.0,1.0,"Late In","Late Out"],
-        ["891190","S209335","TRẦN NGỌC CHÁNH","GRGR","Outbound","10:00-19:00","10:04:23","19:02:48",8.0,1.0,"Late In","Late Out"],
-        ["908911","S212578","TRỊNH HOÀNG DUY THIÊN","GRGR","Outbound","10:00-19:00","10:04:15","19:02:55",8.0,1.0,"Late In","Late Out"],
-        ["849448","S202931","NGUYỄN BÙI ANH DŨNG","GRGR","Outbound","10:00-19:00","10:04:05","19:04:20",8.0,1.0,"Late In","Late Out"],
-        ["669369","S165342","Võ Lê Chính","Inhouse/Khác","Outbound","10:00-19:00","10:02:29","19:04:05",8.0,1.0,"Late In","Late Out"],
-        ["916347","S215181","LÊ NHẬT TÂN","HT-VN","Outbound","10:00-19:00","10:02:19","19:01:16",8.0,1.0,"Late In","Late Out"],
-        ["735937","S177504","TRẦN TUẤN VỸ","GRGR","Outbound","10:00-19:00","10:02:09","19:04:32",8.0,1.0,"Late In","Late Out"],
-        ["587492","S127778","Phan Thị Dịu","Inhouse/Khác","Outbound","10:00-19:00","10:02:02","19:15:09",8.0,1.0,"Late In","Late Out"],
-        ["644871","S144657","Hạ Anh An","Inhouse/Khác","Outbound","10:00-19:00","10:01:54","14:06:25",8.0,1.0,"Late In","Early Out"],
-        ["908363","S212478","NGUYỄN THỊ MỸ DUNG","GRGR","Outbound","10:00-19:00","10:01:46","19:00:13",8.0,1.0,"Late In","Late Out"],
-        ["915809","S214994","Ngô Thị Quý Minh","MBB","Outbound","10:00-19:00","10:01:38","19:00:29",8.0,1.0,"Late In","Late Out"],
-        ["551427","S115250","Huỳnh Tấn Thành","Inhouse/Khác","Outbound","10:00-19:00","10:01:30","19:09:37",8.0,1.0,"Late In","Late Out"],
-        ["805033","S183858","Trần Văn Toàn","Agari","Outbound","10:00-19:00","10:01:23","18:59:57",8.0,1.0,"Late In","Early Out"],
-        ["904397","S212173","Nguyễn Đại Thành","Inhouse/Khác","Outbound","10:00-19:00","10:01:16","19:04:42",8.0,1.0,"Late In","Late Out"],
-        ["916673","S215330","Bùi Thị Lên","MBB","Outbound","10:00-19:00","10:01:08","19:00:20",8.0,1.0,"Late In","Late Out"],
-        ["922608","S216420","TĂNG XUÂN BẢO","GRGR","Outbound","10:00-19:00","10:00:58","19:03:04",8.0,1.0,"Late In","Late Out"],
-        ["925444","S217210","NGUYỄN PHƯƠNG THẢO","GRGR","Outbound","10:00-19:00","10:00:49","19:03:53",8.0,1.0,"Late In","Late Out"],
-        ["919679","S215943","ĐINH QUÂN THỤY","GRGR","Outbound","10:00-19:00","10:00:32","19:00:46",8.0,1.0,"Late In","Late Out"],
-        ["334701","S025225","Nguyễn Phú Quốc","Inhouse/Khác","Outbound","10:00-19:00","10:00:25","18:58:54",8.0,1.0,"Late In","Early Out"],
-        ["899361","S210715","LÊ THỊ HOÀI NHI","GRGR","Outbound","10:00-19:00","10:00:16","19:01:48",8.0,1.0,"Late In","Late Out"],
-        ["551426","S115255","Ngô Võ Nhật Quang","Inhouse/Khác","Outbound","10:00-19:00","10:00:03","19:14:47",8.0,1.0,"Late In","Late Out"],
-        ["896715","S210608","Huỳnh Thị Vy","Inhouse/Khác","Outbound","10:00-19:00","09:59:54","19:09:46",8.0,1.0,"Early In","Late Out"],
-        ["917994","S215668","TRƯƠNG THÀNH HIẾU","GRGR","Outbound","10:00-19:00","09:59:44","19:01:46",8.0,1.0,"Early In","Late Out"],
-        ["336104","S025286","Phạm Lê Thu Trang","Inhouse/Khác","Outbound","10:00-19:00","09:59:36","19:15:29",8.0,1.0,"Early In","Late Out"],
-        ["923057","S216556","Hoàng Thị Ánh Xuân","MBB","Outbound","10:00-19:00","09:59:26","19:03:30",8.0,1.0,"Early In","Late Out"],
-        ["922681","S216443","NGUYỄN VĂN DANH","GRGR","Outbound","10:00-19:00","09:59:17","19:03:10",8.0,1.0,"Early In","Late Out"],
-        ["738345","S178058","ĐỖ HỮU ĐẠT","GRGR","Outbound","10:00-19:00","09:59:09","19:02:36",8.0,1.0,"Early In","Late Out"],
-        ["835380","S191887","NGUYỄN VÕ ĐỨC","GRGR","Outbound","10:00-19:00","09:59:01","19:01:39",8.0,1.0,"Early In","Late Out"],
-        ["909131","S212614","Phạm Phương Huy","Agari","Outbound","10:00-19:00","09:59:01","19:02:03",8.0,1.0,"Early In","Late Out"],
-        ["835423","S191891","ĐỖ KỲ HÀ","GRGR","Outbound","10:00-19:00","09:58:51","19:01:30",8.0,1.0,"Early In","Late Out"],
-        ["729055","S176512","HỒ VĂN QUỐC","GRGR","Outbound","10:00-19:00","09:58:42","19:00:03",8.0,1.0,"Early In","Late Out"],
-        ["729829","S176917","VÕ LÊ TRỰC","GRGR","Inbound","10:00-19:00","09:58:35","20:03:57",8.0,1.0,"Early In","Late Out"],
-        ["679517","S168603","VÕ TRÍ DŨNG","GRGR","Outbound","10:00-19:00","09:58:27","18:59:46",8.0,1.0,"Early In","Early Out"],
-        ["898638","S210555","LÊ THANH THƯ","GRGR","Outbound","10:00-19:00","09:58:19","19:02:01",8.0,1.0,"Early In","Late Out"],
-        ["925445","S217211","Đỗ Thị Hồng Nhị","MBB","Outbound","10:00-19:00","09:58:05","19:00:45",8.0,1.0,"Early In","Late Out"],
-        ["859869","S204888","Đào Thị Xuyến","Agari","Outbound","10:00-19:00","09:57:57","19:01:21",8.0,1.0,"Early In","Late Out"],
-        ["739366","S178574","TRẦN THỊ MỸ DUYÊN","HT-VN","Outbound","10:00-19:00","09:57:48","19:00:36",8.0,1.0,"Early In","Late Out"],
-        ["826333","S188903","LÊ TÔN NỮ BÍCH NGỌC","HT-VN","Outbound","10:00-19:00","09:57:38","19:00:29",8.0,1.0,"Early In","Late Out"],
-        ["862034","S205481","HỒ THỊ BÉ NHỎ","HT-VN","Outbound","10:00-19:00","09:57:27","19:01:05",8.0,1.0,"Early In","Late Out"],
-        ["898217","S210371","NGUYỄN THỊ EM","HT-VN","Outbound","10:00-19:00","09:57:18","19:01:13",8.0,1.0,"Early In","Late Out"],
-        ["892347","S209775","ĐẶNG THỊ KIM HUỆ","GRGR","Outbound","10:00-19:00","09:57:07","19:01:39",8.0,1.0,"Early In","Late Out"],
-        ["723134","S175759","Lê Thị Kim Huệ","MBB","Inventory","10:00-19:00","09:56:34","20:00:38",8.0,1.0,"Early In","Late Out"],
-        ["723133","S175758","Nguyễn Ái Quốc","MBB","Inbound","10:00-19:00","09:56:27","20:00:32",8.0,1.0,"Early In","Late Out"],
-        ["677475","S168156","Nguyễn Văn Vỹ","Inhouse/Khác","Outbound","10:00-19:00","09:55:45","19:00:03",8.0,1.0,"Early In","Late Out"],
-        ["826136","S188861","NGÔ THỊ THƯƠNG","HT-VN","Outbound","10:00-19:00","09:55:03","19:00:50",8.0,1.0,"Early In","Late Out"],
-        ["925468","S217223","Phan Hữu Tiến","Agari","Outbound","10:00-19:00","09:54:36","19:02:25",8.0,1.0,"Early In","Late Out"],
-        ["906683","S212089","CƠLÂU THIẾU","SKT","Outbound","10:00-19:00","09:54:26","19:00:47",8.0,1.0,"Early In","Late Out"],
-        ["906679","S212085","Nguyễn Trần Mộng Sương","SKT","Outbound","10:00-19:00","09:54:20","19:00:46",8.0,1.0,"Early In","Late Out"],
-        ["932813","S218648","Hà Thị Doãn Hạnh","MBB","Outbound","10:00-19:00","09:54:15","19:00:49",8.0,1.0,"Early In","Late Out"],
-        ["860006","S204937","Nguyễn Thị Thu Ngân","Inhouse/Khác","Inventory","10:00-19:00","09:54:11","20:00:20",8.0,1.0,"Early In","Late Out"],
-        ["899151","S210681","Nguyễn Thị Hương","MBB","Outbound","10:00-19:00","09:54:09","19:00:43",8.0,1.0,"Early In","Late Out"],
-        ["868928","S207637","Nguyễn Thị Hương","MBB","Outbound","10:00-19:00","09:54:03","19:00:44",8.0,1.0,"Early In","Late Out"],
-        ["807437","S184590","NGÔ THỊ THƯƠNG","GRGR","Outbound","10:00-19:00","09:53:53","19:00:53",8.0,1.0,"Early In","Late Out"],
-        ["862145","S205509","Trần Kim Khánh","Agari","Outbound","10:00-19:00","09:53:36","19:01:20",8.0,1.0,"Early In","Late Out"],
-        ["750483","S181835","DƯƠNG LÊ XUÂN HƯƠNG","Agari","Outbound","10:00-19:00","09:53:30","16:03:37",8.0,1.0,"Early In","Early Out"],
-        ["919609","S215939","BÙI THANH NI NA","GRGR","Outbound","10:00-19:00","09:53:24","19:01:30",8.0,1.0,"Early In","Late Out"],
-        ["466585","S098665","PHAN THỊ Ê MIN","HT-VN","Outbound","10:00-19:00","09:53:22","19:00:40",8.0,1.0,"Early In","Late Out"],
-        ["849840","S203000","TRẦN THỊ CẨM LY","GRGR","Outbound","10:00-19:00","09:52:33","19:04:50",8.0,1.0,"Early In","Late Out"],
-        ["686006","S170358","NGUYỄN THỊ ÁI","Agari","Outbound","10:00-19:00","09:52:26","19:04:58",8.0,1.0,"Early In","Late Out"],
-        ["917371","S215520","LƯƠNG THỊ KHÁNH HIỀN","GRGR","Outbound","10:00-19:00","09:52:10","19:02:44",8.0,1.0,"Early In","Late Out"],
-        ["747175","S181124","Trần Gia Kiệt","Inhouse/Khác","Outbound","10:00-19:00","09:51:46","19:14:36",8.0,1.0,"Early In","Late Out"],
-        ["928096","S217612","TRƯƠNG THỊ HỒNG","GRGR","Outbound","10:00-19:00","09:51:06","19:03:42",8.0,1.0,"Early In","Late Out"],
-        ["899279","S210707","NGUYỄN HUY KHÁNH","GRGR","Outbound","10:00-19:00","09:50:55","19:02:20",8.0,1.0,"Early In","Late Out"],
-        ["924014","S216818","Hồ Minh Vũ","Inhouse/Khác","Outbound","10:00-19:00","09:50:46","19:02:52",8.0,1.0,"Early In","Late Out"],
-        ["666767","S164710","Nguyễn Khắc An Vinh","Inhouse/Khác","Outbound","10:00-19:00","09:50:18","19:00:10",8.0,1.0,"Early In","Late Out"],
-        ["927510","S217539","HÀ THỊ NGỌC DŨNG","GRGR","Outbound","10:00-19:00","09:44:36","19:00:55",8.0,1.0,"Early In","Late Out"],
-        ["917382","S215531","HOÀNG THỊ HƯƠNG","HT-VN","Outbound","10:00-19:00","09:44:21","19:02:35",8.0,1.0,"Early In","Late Out"],
-        ["736412","S177678","Nguyễn Thế Công","Inhouse/Khác","Inbound","09:00-18:00","09:13:02","18:20:26",8.0,1.0,"Late In","Late Out"],
-        ["684699","S170019","Lê Thị Thu Hoài","Inhouse/Khác","Inventory","09:00-18:00","09:07:56","18:08:54",8.0,1.0,"Late In","Late Out"],
-        ["330154","S022956","Lê Văn Tú","Inhouse/Khác","Inbound","09:00-18:00","09:06:07","18:43:02",8.0,1.0,"Late In","Late Out"],
-        ["700321","S172547","Huỳnh Võ Tuyết Nhi","Inhouse/Khác","Inbound","09:00-18:00","09:05:09","18:11:31",8.0,1.0,"Late In","Late Out"],
-        ["743367","S179896","VĂN QUÝ VIÊN","HT-VN","Inbound","09:00-18:00","09:04:36","18:01:50",8.0,1.0,"Late In","Late Out"],
-        ["804885","S183791","TRẦN THỊ PHƯƠNG LAN","HT-VN","Inbound","09:00-18:00","09:04:32","18:03:01",8.0,1.0,"Late In","Late Out"],
-        ["571544","S121492","NGUYỄN TỐ QUYÊN","Agari","Inbound","09:00-18:00","09:04:31","18:01:11",8.0,1.0,"Late In","Late Out"],
-        ["889159","S209048","Nguyễn Thị Thu Huyền","MBB","Inbound","09:00-18:00","09:04:30","18:01:22",8.0,1.0,"Late In","Late Out"],
-        ["862062","S205499","Nguyễn Thị Bích","MBB","Inbound","09:00-18:00","09:04:30","18:01:18",8.0,1.0,"Late In","Late Out"],
-        ["830325","S190058","NGUYỄN THỊ HẬU","GRGR","Inbound","09:00-18:00","09:04:27","18:01:24",8.0,1.0,"Late In","Late Out"],
-        ["813156","S186193","NGÔ THỊ THÚY NGA","GRGR","Inbound","09:00-18:00","09:04:25","18:01:14",8.0,1.0,"Late In","Late Out"],
-        ["932607","S218575","Phạm Văn Hiệp","Agari","Inbound","09:00-18:00","09:04:23","18:01:31",8.0,1.0,"Late In","Late Out"],
-        ["325652","S019397","Nguyễn Trọng Trung","Inhouse/Khác","Inventory","09:00-18:00","09:03:16","17:53:33",8.0,1.0,"Late In","Early Out"],
-        ["741293","S179173","NGUYỄN MINH HIỀN","HT-VN","Inbound","09:00-18:00","09:02:52","17:59:46",8.0,1.0,"Late In","Early Out"],
-        ["743649","S180029","Võ Thị Ánh Tuyết","Inhouse/Khác","Inbound","09:00-18:00","09:01:08","18:20:06",8.0,1.0,"Late In","Late Out"],
-        ["362726","S030108","Phạm Tiến Nhân","Inhouse/Khác","Return Inbound","09:00-18:00","09:00:28","17:56:07",8.0,1.0,"Late In","Early Out"],
-        ["751062","S181882","Phan Minh Hưng","Inhouse/Khác","Return Inbound","09:00-18:00","08:59:49","18:05:27",8.0,1.0,"Early In","Late Out"],
-        ["796895","S182378","Nguyễn Trần Tín","GRGR","Return Inbound","09:00-18:00","08:59:41","18:05:37",8.0,1.0,"Early In","Late Out"],
-        ["813496","S186304","Lê Văn Nghĩa","Inhouse/Khác","Return Inbound","09:00-18:00","08:59:33","18:05:19",8.0,1.0,"Early In","Late Out"],
-        ["736413","S177929","Nguyễn Thị Thủy","Inhouse/Khác","Inventory","09:00-18:00","08:59:13","20:00:10",8.0,1.0,"Early In","Late Out"],
-        ["804884","S183790","Nguyễn Thị Như Hà","Inhouse/Khác","Inventory","09:00-18:00","08:59:01","19:59:51",8.0,1.0,"Early In","Late Out"],
-        ["547257","S143005","Lê Hoàng Quang Bảo","HT-VN","Return Inbound","09:00-18:00","08:58:54","18:05:12",8.0,1.0,"Early In","Late Out"],
-        ["925572","S217291","Lê Như Quỳnh","Inhouse/Khác","Inventory","09:00-18:00","08:57:37","18:04:41",8.0,1.0,"Early In","Late Out"],
-        ["930332","S218133","NGUYỄN THỊ HÀ TIÊN","GRGR","Outbound","09:00-18:00","08:57:27","18:03:45",8.0,1.0,"Early In","Late Out"],
-        ["860239","S204998","Nguyễn Ngọc Huy","MBB","Inbound","09:00-18:00","08:57:24","17:59:00",8.0,1.0,"Early In","Early Out"],
-        ["916407","S215219","Nguyễn Hải Thuận","Agari","Inbound","09:00-18:00","08:57:16","19:00:37",8.0,1.0,"Early In","Late Out"],
-        ["816628","S186905","Trần Thị Thanh Hương","Agari","Inbound","09:00-18:00","08:57:08","17:59:05",8.0,1.0,"Early In","Early Out"],
-        ["867391","S207175","Nguyễn Thị Thanh Hiệu","SKT","Inventory","09:00-18:00","08:57:00","18:00:26",8.0,1.0,"Early In","Late Out"],
-        ["796968","S182381","Võ Nhân Trí","Inhouse/Khác","Inventory","09:00-18:00","08:56:59","17:58:38",8.0,1.0,"Early In","Early Out"],
-        ["859805","S204856","Nguyễn Thị Trang","SKT","Inventory","09:00-18:00","08:56:57","18:00:30",8.0,1.0,"Early In","Late Out"],
-        ["860940","S205138","Bùi Thái Tuấn","Agari","Inbound","09:00-18:00","08:56:55","17:02:31",8.0,1.0,"Early In","Early Out"],
-        ["854460","S203668","Nguyễn Thị Bích Huyền","MBB","Inventory","09:00-18:00","08:56:54","18:00:32",8.0,1.0,"Early In","Late Out"],
-        ["466503","S098583","HUỲNH ĐOÀN","HT-VN","Inventory","09:00-18:00","08:56:51","18:00:24",8.0,1.0,"Early In","Late Out"],
-        ["929244","S217811","Nguyễn Hồ Nhật Long","MBB","Inbound","09:00-18:00","08:56:51","18:08:46",8.0,1.0,"Early In","Late Out"],
-        ["466128","S098208","TRẦN THỊ NA","Agari","Inventory","09:00-18:00","08:56:48","18:00:28",8.0,1.0,"Early In","Late Out"],
-        ["908919","S212582","ĐOÀN THỊ ÁNH NGA","GRGR","Inventory","09:00-18:00","08:56:45","18:00:29",8.0,1.0,"Early In","Late Out"],
-        ["869041","S207841","Đặng Lê Anh Khoa","Inhouse/Khác","Inventory","09:00-18:00","08:56:41","18:01:43",8.0,1.0,"Early In","Late Out"],
-        ["857173","S204260","BÙI ĐỨC VIỆT","SKT","Inbound","09:00-18:00","08:56:39","18:00:00",8.0,1.0,"Early In","On Time"],
-        ["833513","S191126","Nguyễn Trần Vân Anh","MBB","Inventory","09:00-18:00","08:56:31","17:58:31",8.0,1.0,"Early In","Early Out"],
-        ["856117","S204008","Thái Thị Phương Như","MBB","Inventory","09:00-18:00","08:56:24","17:58:15",8.0,1.0,"Early In","Early Out"],
-        ["730079","S176946","Trương Công Nhật Minh","Inhouse/Khác","Return Inbound","09:00-18:00","08:56:15","18:06:27",8.0,1.0,"Early In","Late Out"],
-        ["901648","S210994","Nguyễn Thị Mỹ Duyên","MBB","Inventory","09:00-18:00","08:56:07","17:58:24",8.0,1.0,"Early In","Early Out"],
-        ["924011","S216814","Trần Thị Lan Hương","Inhouse/Khác","Inventory","09:00-18:00","08:55:58","18:05:45",8.0,1.0,"Early In","Late Out"],
-        ["901481","S210950","Võ Thị Hà","MBB","Inbound","09:00-18:00","08:55:49","17:59:26",8.0,1.0,"Early In","Early Out"],
-        ["930340","S218137","ĐINH THỊ HẰNG","GRGR","Outbound","09:00-18:00","08:55:28","18:03:35",8.0,1.0,"Early In","Late Out"],
-        ["813227","S186234","Lê Việt Hùng","Inhouse/Khác","Inbound","09:00-18:00","08:55:16","18:11:45",8.0,1.0,"Early In","Late Out"],
-        ["854585","S203772","Nguyễn Đình Nguyên Chương","MBB","Inventory","09:00-18:00","08:54:46","18:04:52",8.0,1.0,"Early In","Late Out"],
-        ["853649","S203505","Phan Hữu Phước","Agari","Inbound","09:00-18:00","08:52:25","18:06:04",8.0,1.0,"Early In","Late Out"],
-        ["360987","S029676","Nguyễn Thanh Hoàng","Inhouse/Khác","Return Inbound","09:00-18:00","08:51:58","18:05:04",8.0,1.0,"Early In","Late Out"],
-        ["924010","S216813","Trần Nguyễn Gia Huy","Inhouse/Khác","Inbound","09:00-18:00","08:51:49","18:03:00",8.0,1.0,"Early In","Late Out"],
-        ["738010","S179065","Nguyễn Hà Đăng Khang","Inhouse/Khác","Inbound","09:00-18:00","08:48:32","18:19:53",8.0,1.0,"Early In","Late Out"],
-        ["813492","S186292","Bùi Văn Tuấn","Inhouse/Khác","Inbound","09:00-18:00","08:46:45","18:01:27",8.0,1.0,"Early In","Late Out"],
-        ["325653","S019446","Phan Huy Hoàng","Inhouse/Khác","Outbound","09:00-18:00","08:46:44","18:52:40",8.0,1.0,"Early In","Late Out"],
-        ["325650","S019449","Lê Quốc Cường","Inhouse/Khác","Inbound","09:00-18:00","07:57:09","18:51:19",8.0,1.0,"Early In","Late Out"],
-        ["915812","S214996","Nguyễn Lê Anh Vũ","MBB","Inbound","09:00-18:00","08:57:08","17:58:58",8.0,1.0,"Early In","Early Out"],
-        ["655158","S148849","Hồ Thị Bách Thiện","Inhouse/Khác","Outbound","08:00-17:00","12:51:55","17:59:52",9.0,0.0,"Late In","Late Out"],
-        ["333527","S023173","Phạm Hưng Minh","Inhouse/Khác","Inventory","08:00-17:00","08:34:29","19:16:16",9.0,0.0,"Late In","Late Out"],
-        ["326437","S019445","Mai Thị Kim Dung","Inhouse/Khác","Others","08:00-17:00","08:16:47","17:31:15",9.0,0.0,"Late In","Late Out"],
-        ["547262","S144674","LÂM THỊ NGỌC HIỆP","HT-VN","Outbound","08:00-17:00","08:03:23","17:35:14",9.0,0.0,"Late In","Late Out"],
-        ["903098","S211230","Nguyễn Thị Thanh Hiền","Inhouse/Khác","Outbound","08:00-17:00","08:03:13","18:04:31",9.0,0.0,"Late In","Late Out"],
-        ["571851","S121799","HUỲNH NGỌC THỦY","Agari","Outbound","08:00-17:00","08:03:05","18:04:13",9.0,0.0,"Late In","Late Out"],
-        ["802025","S183242","Phạm Lệ Hà","Inhouse/Khác","Outbound","08:00-17:00","08:02:54","18:04:23",9.0,0.0,"Late In","Late Out"],
-        ["585108","S127050","NGUYỄN THỊ KHÁNH LY","HT-VN","Outbound","08:00-17:00","08:01:24","18:03:55",9.0,0.0,"Late In","Late Out"],
-        ["720228","S174672","PHẠM QUỐC HÙNG","GRGR","Outbound","08:00-17:00","08:00:40","18:02:47",9.0,0.0,"Late In","Late Out"],
-        ["895094","S210089","Nguyễn Thị Danh","Inhouse/Khác","Outbound","08:00-17:00","08:00:25","17:59:59",9.0,0.0,"Late In","Late Out"],
-        ["916563","S215295","Võ Thị Mỹ Duyên","Inhouse/Khác","Outbound","08:00-17:00","07:59:38","18:01:56",9.0,0.0,"Early In","Late Out"],
-        ["834881","S191626","Nguyễn Thị Bảo Ân","MBB","Outbound","08:00-17:00","07:58:31","17:30:46",9.0,0.0,"Early In","Late Out"],
-        ["856261","S204040","Trương Thị Ngoan","SKT","Outbound","08:00-17:00","07:58:26","17:00:46",9.0,0.0,"Early In","Late Out"],
-        ["856591","S204112","Lê Thị Bích Liên","SKT","Outbound","08:00-17:00","07:58:06","17:00:35",9.0,0.0,"Early In","Late Out"],
-        ["836324","S192440","Trà Thị Liễu","Agari","Outbound","08:00-17:00","07:57:48","17:00:37",9.0,0.0,"Early In","Late Out"],
-        ["693597","S171558","PHẠM LÊ DIỄM QUỲNH","Agari","Outbound","08:00-17:00","07:57:29","17:00:51",9.0,0.0,"Early In","Late Out"],
-        ["928016","S217817","Võ Thanh Hằng","Inhouse/Khác","Outbound","08:00-17:00","07:57:25","17:56:49",9.0,0.0,"Early In","Late Out"],
-        ["571875","S121823","Phạm Thị Hoa","Agari","Outbound","08:00-17:00","07:57:19","17:00:29",9.0,0.0,"Early In","Late Out"],
-        ["849332","S202902","Võ Thị Tuyết Giang","Agari","Outbound","08:00-17:00","07:57:12","17:00:39",9.0,0.0,"Early In","Late Out"],
-        ["679516","S168602","NGUYỄN VĂN HƯNG","HT-VN","Outbound","08:00-17:00","07:56:43","17:04:01",9.0,0.0,"Early In","Late Out"],
-        ["596842","S129809","DƯƠNG THỊ KHÁNH LY","HT-VN","Outbound","08:00-17:00","07:56:38","17:00:27",9.0,0.0,"Early In","Late Out"],
-        ["803063","S183407","LÊ THỊ THỦY","HT-VN","Outbound","08:00-17:00","07:56:30","17:00:23",9.0,0.0,"Early In","Late Out"],
-        ["711764","S173909","ĐẶNG THỊ KIỀU HOA","HT-VN","Outbound","08:00-17:00","07:56:24","17:00:25",9.0,0.0,"Early In","Late Out"],
-        ["739298","S178516","LÊ THỊ KIM ANH","GRGR","Outbound","08:00-17:00","07:56:10","17:06:29",9.0,0.0,"Early In","Late Out"],
-        ["842710","S197721","Nguyễn Thị Yên","Inhouse/Khác","Outbound","08:00-17:00","07:55:54","19:45:41",9.0,0.0,"Early In","Late Out"],
-        ["908913","S212579","ĐẶNG THÀNH GIA NGHĨA","GRGR","Outbound","08:00-17:00","07:55:52","17:00:17",9.0,0.0,"Early In","Late Out"],
-        ["796952","S182379","Nguyễn Ngọc Tuấn Hùng","GRGR","Inbound","08:00-17:00","07:55:38","18:09:36",9.0,0.0,"Early In","Late Out"],
-        ["895093","S210086","Dương Thị Hoàng","Inhouse/Khác","Outbound","08:00-17:00","07:55:27","17:33:22",9.0,0.0,"Early In","Late Out"],
-        ["819965","S187504","NGUYỄN ANH THƠ","GRGR","Outbound","08:00-17:00","07:55:22","17:00:31",9.0,0.0,"Early In","Late Out"],
-        ["892177","S209741","Nguyễn Đinh Cẩm Tiên","Inhouse/Khác","Outbound","08:00-17:00","07:55:14","17:33:11",9.0,0.0,"Early In","Late Out"],
-        ["673842","S167012","LƯU THỊ MỸ DUYÊN","GRGR","Outbound","08:00-17:00","07:55:02","17:00:57",9.0,0.0,"Early In","Late Out"],
-        ["861991","S205469","Nguyễn Thị Việt","MBB","Outbound","08:00-17:00","07:54:51","16:03:33",9.0,0.0,"Early In","Early Out"],
-        ["669432","S165550","Phan Hoàng Hải","Inhouse/Khác","Outbound","08:00-17:00","07:54:50","17:31:28",9.0,0.0,"Early In","Late Out"],
-        ["857170","S204257","LÊ THỊ THU THẢO","GRGR","Outbound","08:00-17:00","07:54:35","17:01:03",9.0,0.0,"Early In","Late Out"],
-        ["833487","S191091","Đinh Huỳnh My Ny","Inhouse/Khác","Outbound","08:00-17:00","07:54:10","18:02:17",9.0,0.0,"Early In","Late Out"],
-        ["927127","S217484","Nguyễn Thị Mây","MBB","Outbound","08:00-17:00","07:53:50","13:02:16",9.0,0.0,"Early In","Early Out"],
-        ["853704","S203523","Lê Thị Ngọc Anh","MBB","Outbound","08:00-17:00","07:53:41","17:00:42",9.0,0.0,"Early In","Late Out"],
-        ["854905","S203853","So Nguyễn Thị Ngọc Duyên","MBB","Outbound","08:00-17:00","07:53:36","17:00:44",9.0,0.0,"Early In","Late Out"],
-        ["836084","S192346","Đinh Thị Phong Lan","MBB","Outbound","08:00-17:00","07:53:21","17:00:33",9.0,0.0,"Early In","Late Out"],
-        ["813184","S186208","Đỗ Tử Khang","Inhouse/Khác","Inventory","08:00-17:00","07:52:27","19:59:35",9.0,0.0,"Early In","Late Out"],
-        ["928018","S217819","Hồ Thị Kim Oanh","Inhouse/Khác","Outbound","08:00-17:00","07:42:10","18:00:25",9.0,0.0,"Early In","Late Out"],
-        ["903177","S211509","Nguyễn Thị Yến Nhi","Inhouse/Khác","Outbound","08:00-17:00","07:41:57","18:02:28",9.0,0.0,"Early In","Late Out"],
-        ["65116","S001161","Huỳnh Thị Thương","Inhouse/Khác","Inbound","08:00-17:00","06:58:39","18:43:08",9.0,0.0,"Early In","Late Out"],
-        ["740481","S178933","NGUYỄN NGỌC VIÊN","GRGR","Outbound","07:30-16:30","07:35:23","17:04:27",8.0,1.0,"Late In","Late Out"],
-        ["655157","S148617","Nguyễn Thị Khánh Linh","Inhouse/Khác","Outbound","07:30-16:30","07:34:56","17:11:54",8.0,1.0,"Late In","Late Out"],
-        ["547415","S160384","LÊ CÔNG ÂN","GRGR","Outbound","07:30-16:30","07:34:36","17:35:08",8.0,1.0,"Late In","Late Out"],
-        ["802028","S183245","Huỳnh Văn Lộc","Inhouse/Khác","Outbound","07:30-16:30","07:31:53","18:59:19",8.0,1.0,"Late In","Late Out"],
-        ["869451","S207833","Châu Đức Phát","Inhouse/Khác","Outbound","07:30-16:30","07:29:52","16:59:02",8.0,1.0,"Early In","Late Out"],
-        ["802026","S183243","Lê Văn Tú","Inhouse/Khác","Outbound","07:30-16:30","07:29:42","18:33:26",8.0,1.0,"Early In","Late Out"],
-        ["855041","S203862","ĐINH BẢO CHUNG","GRGR","Outbound","07:30-16:30","07:29:34","16:29:58",8.0,1.0,"Early In","Early Out"],
-        ["578067","S124053","Nguyễn Đăng Minh Huy","Inhouse/Khác","Outbound","07:30-16:30","07:29:26","16:56:55",8.0,1.0,"Early In","Late Out"],
-        ["809862","S185293","Đinh Nguyễn Duy Tâm","Inhouse/Khác","Outbound","07:30-16:30","07:28:58","16:57:03",8.0,1.0,"Early In","Late Out"],
-        ["892180","S209746","Thái Doãn Vũ","Inhouse/Khác","Outbound","07:30-16:30","07:28:23","17:59:08",8.0,1.0,"Early In","Late Out"],
-        ["578816","S124055","Nguyễn Phước Đức","Inhouse/Khác","Outbound","07:30-16:30","07:27:48","17:01:53",8.0,1.0,"Early In","Late Out"],
-        ["898629","S210613","Nguyễn Đức Anh","Inhouse/Khác","Outbound","07:30-16:30","07:27:25","17:00:19",8.0,1.0,"Early In","Late Out"],
-        ["357513","S029563","Nguyễn Ngọc Quý","Inhouse/Khác","Outbound","07:30-16:30","07:26:49","17:07:13",8.0,1.0,"Early In","Late Out"],
-        ["330106","S022954","Nguyễn Trung Kiềm","Inhouse/Khác","Outbound","07:30-16:30","07:25:11","17:31:03",8.0,1.0,"Early In","Late Out"],
-        ["338139","S025360","Lê Xuân Sơn","Inhouse/Khác","Outbound","07:30-16:30","07:23:45","16:38:24",8.0,1.0,"Early In","Late Out"],
-        ["551425","S115249","Huỳnh Thị Cẩm Tiên","Inhouse/Khác","Outbound","07:30-16:30","07:23:32","17:11:39",8.0,1.0,"Early In","Late Out"],
-        ["898628","S210600","Võ Quang Trường","Inhouse/Khác","Outbound","07:30-16:30","07:23:03","17:58:47",8.0,1.0,"Early In","Late Out"],
-        ["729826","S176914","LỮ PHẠM PHONG VŨ","GRGR","Outbound","07:30-16:30","07:00:07","17:00:10",8.0,1.0,"Early In","Late Out"],
-        ["336928","S025288","Bùi Quốc Pháp","Inhouse/Khác","Inbound","07:00-16:00","07:03:02","18:01:20",8.0,1.0,"Late In","Late Out"],
-        ["565659","S118409","Trần Thị My","Inhouse/Khác","Inbound","07:00-16:00","06:56:15","18:05:55",8.0,1.0,"Early In","Late Out"]
-      ]
-    };
+</div>
 
-    const STORAGE_KEY_PLANNED = "vndb_planned_by_date_v1";
-    const STORAGE_KEY_SCHEDULE = "vndb_schedule_by_date_v1";
+<script>
+    const PYTHON_API_URL = "https://checkdata-fhto.onrender.com";
+    const GAS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzw8z5r60rolWLgt_PjbNrdPtzNTw4QyxvBMpPYBZtwCvvmjAtXvvtb6ByLCBj2O0fx/exec";
 
-    let currentDate = "2026-12-07";
-    let plannedByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_PLANNED) || "{}");
-    let scheduleByDate = JSON.parse(localStorage.getItem(STORAGE_KEY_SCHEDULE) || "{}");
+    let queue = [];
 
-    let plannedByGroup = {};
-    let externalSchedule = null;
-    let processedRecords = [];
-    let statusChartInstance = null;
+    const inboundDate = document.getElementById("inboundDate");
+    const warehouse = document.getElementById("warehouse");
+    const staff = document.getElementById("staff");
+    const shippingId = document.getElementById("shippingId");
+    const mtb = document.getElementById("mtb");
+    const inputSku = document.getElementById("inputSku");
+    const inputQty = document.getElementById("inputQty");
+    const correctSkuBox = document.getElementById("correctSkuBox");
+    const correctSku = document.getElementById("correctSku");
+    const inventoryBox = document.getElementById("inventoryBox");
+    const locCount = document.getElementById("locCount");
+    const recentSkuBox = document.getElementById("recentSkuBox");
+    const queueTableBody = document.getElementById("queueTableBody");
+    const queueCount = document.getElementById("queueCount");
+    const btnSave = document.getElementById("btnSave");
 
-    function formatDisplayDate(isoDate) {
-      if (!isoDate || !isoDate.includes("-")) return isoDate;
-      const [y, m, d] = isoDate.split("-");
-      return `${d}/${m}/${y}`;
+    const formFields = ["inboundDate", "warehouse", "staff", "shippingId", "mtb", "inputSku", "inputQty", "correctSku"];
+
+    function saveDraft() {
+        formFields.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) localStorage.setItem("draft_" + id, el.value);
+        });
+        const cond = document.querySelector('input[name="condition"]:checked');
+        if (cond) localStorage.setItem("draft_condition", cond.value);
+        localStorage.setItem("draft_queue", JSON.stringify(queue));
     }
 
-    function loadDateState(dateStr) {
-      currentDate = dateStr;
-      const disp = formatDisplayDate(dateStr);
-      document.getElementById("headerDateDisplay").textContent = disp;
-      document.getElementById("statusDateLabel").textContent = disp;
-      document.getElementById("modalDateText").textContent = disp;
-      document.getElementById("modalGuideDateText").textContent = disp;
-
-      plannedByGroup = plannedByDate[dateStr] ? { ...plannedByDate[dateStr] } : {};
-      const savedSchedArr = scheduleByDate[dateStr];
-      if (Array.isArray(savedSchedArr) && savedSchedArr.length > 0) {
-        externalSchedule = new Map(savedSchedArr);
-        document.getElementById("scheduleStatusText").innerHTML =
-          `Đã đồng bộ <b>${externalSchedule.size} nhân sự</b> từ sheet "Lịch làm" cho ngày <b>${disp}</b>.`;
-      } else {
-        externalSchedule = null;
-        const countAct = (RAW_DATA_BY_DATE[dateStr] || []).length;
-        document.getElementById("scheduleStatusText").innerHTML =
-          `Đang dùng số liệu thực tế từ hệ thống chấm công cho ngày <b>${disp}</b> (${countAct} nhân sự). Bạn có thể chọn ngày khác ở thanh trên, sửa trực tiếp số kế hoạch ở bảng ca dưới đây hoặc nhấn <b>Đồng bộ / Nhập "Lịch làm"</b> để dán danh sách nhân sự từ Google Sheet.`;
-      }
-    }
-
-    function saveDateState() {
-      plannedByDate[currentDate] = { ...plannedByGroup };
-      localStorage.setItem(STORAGE_KEY_PLANNED, JSON.stringify(plannedByDate));
-      if (externalSchedule) {
-        scheduleByDate[currentDate] = Array.from(externalSchedule.entries());
-      } else {
-        delete scheduleByDate[currentDate];
-      }
-      localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(scheduleByDate));
-    }
-
-    function onDateChange() {
-      const val = document.getElementById("selectedDateInput").value;
-      if (!val) return;
-      loadDateState(val);
-      refreshAll();
-    }
-
-    function shiftDate(deltaDays) {
-      const [y, m, d] = currentDate.split("-").map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-      const iso = dt.toISOString().slice(0, 10);
-      document.getElementById("selectedDateInput").value = iso;
-      loadDateState(iso);
-      refreshAll();
-    }
-
-    function timeToMinutes(tStr) {
-      if (!tStr || !tStr.includes(":")) return null;
-      const parts = tStr.split(":").map(Number);
-      return parts[0] * 60 + parts[1] + (parts[2] ? parts[2] / 60 : 0);
-    }
-
-    function parseShiftRange(shiftStr) {
-      if (!shiftStr || !shiftStr.includes("-")) return [null, null];
-      const [s, e] = shiftStr.split("-");
-      return [timeToMinutes(s.trim()), timeToMinutes(e.trim())];
-    }
-
-    function buildRecords() {
-      const rawRows = RAW_DATA_BY_DATE[currentDate] || [];
-      const actualMap = new Map();
-      const list = [];
-
-      rawRows.forEach(r => {
-        const [opsId, staffId, name, agency, team, shift, clockIn, clockOut, plannedHours, breakTime, inStatus, outStatus] = r;
-        const [sStart, sEnd] = parseShiftRange(shift);
-        const inMin = timeToMinutes(clockIn);
-        const outMin = timeToMinutes(clockOut);
-
-        let lateMins = 0;
-        if (inMin !== null && sStart !== null && inMin > sStart) {
-          lateMins = Math.round(inMin - sStart);
-        }
-
-        let earlyMins = 0;
-        if (outMin !== null && sEnd !== null && outMin < sEnd) {
-          earlyMins = Math.round(sEnd - outMin);
-        }
-
-        let actualWorkHours = 0;
-        let isMissingOut = false;
-        if (!clockOut || clockIn === clockOut) {
-          isMissingOut = true;
-          actualWorkHours = 0;
-        } else if (inMin !== null && outMin !== null) {
-          let rawHrs = (outMin - inMin) / 60;
-          if (rawHrs < 0) rawHrs += 24;
-          actualWorkHours = Math.max(0, +(rawHrs - (rawHrs > 5 ? breakTime : 0)).toFixed(2));
-        }
-
-        let schedShift = null;
-        let evalCode = "FULL_OK";
-        let evalLabel = "Đủ ca & Đúng giờ";
-        let evalBadge = "bg-emerald-100 text-emerald-800 border-emerald-200";
-
-        if (externalSchedule) {
-          const found = externalSchedule.get(staffId.toUpperCase()) || externalSchedule.get(opsId.toUpperCase());
-          if (found) {
-            schedShift = found.shift;
-            if (schedShift && schedShift !== shift) {
-              evalCode = "SHIFT_MISMATCH";
-              evalLabel = `Sai ca (KH: ${schedShift})`;
-              evalBadge = "bg-purple-100 text-purple-800 border-purple-200";
+    function loadDraft() {
+        formFields.forEach(id => {
+            const val = localStorage.getItem("draft_" + id);
+            const el = document.getElementById(id);
+            if (val !== null && el) el.value = val;
+        });
+        const savedCond = localStorage.getItem("draft_condition");
+        if (savedCond) {
+            const radio = document.querySelector(`input[name="condition"][value="${savedCond}"]`);
+            if (radio) {
+                radio.checked = true;
+                if (savedCond === "SAI HÀNG") correctSkuBox.style.display = "flex";
             }
-          }
         }
-
-        if (evalCode !== "SHIFT_MISMATCH") {
-          if (isMissingOut) {
-            evalCode = "MISSING_OUT";
-            evalLabel = clockIn === clockOut ? "Lỗi quẹt trùng giờ" : "Thiếu Clock-out";
-            evalBadge = "bg-rose-100 text-rose-800 border-rose-200";
-          } else if (earlyMins > 0 || actualWorkHours < plannedHours - 0.15) {
-            evalCode = "EARLY_OUT";
-            evalLabel = earlyMins > 0 ? `Về sớm ${earlyMins}p (Thiếu giờ)` : `Thiếu giờ (${actualWorkHours}h/${plannedHours}h)`;
-            evalBadge = "bg-orange-100 text-orange-800 border-orange-200";
-          } else if (lateMins > 0 || inStatus === "Late In") {
-            evalCode = "LATE_IN";
-            evalLabel = `Đi muộn ${lateMins}p (Đủ công)`;
-            evalBadge = "bg-amber-100 text-amber-800 border-amber-200";
-          }
+        const savedQueue = localStorage.getItem("draft_queue");
+        if (savedQueue) {
+            try {
+                queue = JSON.parse(savedQueue) || [];
+                renderQueue();
+            } catch(e) {}
         }
-
-        const rec = {
-          opsId, staffId, name, agency, team, shift, clockIn, clockOut,
-          plannedHours, actualWorkHours, lateMins, earlyMins,
-          isMissingOut, evalCode, evalLabel, evalBadge, isAbsent: false
-        };
-        list.push(rec);
-        if (staffId) actualMap.set(staffId.toUpperCase(), rec);
-        if (opsId) actualMap.set(opsId.toUpperCase(), rec);
-      });
-
-      if (externalSchedule) {
-        externalSchedule.forEach((val, key) => {
-          if (!actualMap.has(key)) {
-            list.push({
-              opsId: val.opsId || "-",
-              staffId: val.staffId || key,
-              name: val.name || "Nhân sự theo lịch",
-              agency: val.agency || "Theo Lịch làm",
-              team: val.team || "-",
-              shift: val.shift || "-",
-              clockIn: "--:--",
-              clockOut: "--:--",
-              plannedHours: 8.0,
-              actualWorkHours: 0,
-              lateMins: 0,
-              earlyMins: 0,
-              isMissingOut: false,
-              evalCode: "ABSENT",
-              evalLabel: "Vắng mặt (Không đi làm)",
-              evalBadge: "bg-red-600 text-white border-red-700",
-              isAbsent: true
-            });
-          }
-        });
-      }
-
-      processedRecords = list;
     }
 
-    function initFilters() {
-      const shifts = [...new Set(processedRecords.map(r => r.shift).filter(Boolean))].sort();
-      const teams = [...new Set(processedRecords.map(r => r.team).filter(Boolean))].sort();
-      const agencies = [...new Set(processedRecords.map(r => r.agency).filter(Boolean))].sort();
-
-      const fillSelect = (id, items, defaultLabel) => {
+    formFields.forEach(id => {
         const el = document.getElementById(id);
-        el.innerHTML = `<option value="">${defaultLabel}</option>` + items.map(i => `<option value="${i}">${i}</option>`).join("");
-      };
-
-      fillSelect("filterShift", shifts, "Tất cả Khung Ca");
-      fillSelect("filterTeam", teams, "Tất cả Bộ Phận");
-      fillSelect("filterAgency", agencies, "Tất cả Agency");
-    }
-
-    function updateKPIs() {
-      const actuals = processedRecords.filter(r => !r.isAbsent);
-      const totalActual = actuals.length;
-      const totalPlanned = externalSchedule ? Math.max(totalActual, externalSchedule.size) :
-        Object.values(plannedByGroup).reduce((a, b) => a + b, 0) || totalActual;
-
-      const onTime = actuals.filter(r => r.lateMins === 0).length;
-      const lateIn = actuals.filter(r => r.lateMins > 0).length;
-      const earlyOrMissing = actuals.filter(r => r.evalCode === "EARLY_OUT" || r.evalCode === "MISSING_OUT").length;
-      const missingOut = actuals.filter(r => r.isMissingOut).length;
-      const totalHrs = actuals.reduce((sum, r) => sum + r.actualWorkHours, 0);
-
-      document.getElementById("kpiTotalActual").textContent = totalActual;
-      document.getElementById("kpiTotalPlanBadge").textContent = `KH: ${totalPlanned}`;
-      const diff = totalActual - totalPlanned;
-      document.getElementById("kpiHeadcountSub").textContent = totalActual === 0
-        ? `Chưa có dữ liệu chấm công cho ${formatDisplayDate(currentDate)}`
-        : (diff === 0
-          ? "Đạt 100% quân số dự kiến"
-          : (diff < 0 ? `Thiếu ${Math.abs(diff)} nhân sự so với lịch` : `Vượt ${diff} nhân sự so với lịch`));
-
-      document.getElementById("kpiOnTime").textContent = onTime;
-      document.getElementById("kpiOnTimePct").textContent = totalActual ? `${((onTime / totalActual) * 100).toFixed(1)}%` : "0%";
-
-      document.getElementById("kpiLateIn").textContent = lateIn;
-      document.getElementById("kpiLateInPct").textContent = totalActual ? `${((lateIn / totalActual) * 100).toFixed(1)}%` : "0%";
-
-      document.getElementById("kpiEarlyOut").textContent = earlyOrMissing;
-      document.getElementById("kpiMissingOut").textContent = `${missingOut} lỗi Out`;
-
-      document.getElementById("kpiTotalHours").textContent = `${totalHrs.toFixed(1)}h`;
-      document.getElementById("kpiAvgHours").textContent = totalActual ? `TB: ${(totalHrs / totalActual).toFixed(1)}h/người` : "TB: 0h";
-    }
-
-    function updatePlannedCount(key, val) {
-      const num = parseInt(val, 10);
-      plannedByGroup[key] = isNaN(num) || num < 0 ? 0 : num;
-      saveDateState();
-      renderSummaryTable();
-      updateKPIs();
-    }
-
-    function renderSummaryTable() {
-      const mode = document.getElementById("groupByMode").value;
-      const groups = new Map();
-
-      processedRecords.forEach(r => {
-        const key = r[mode] || "Khác";
-        if (!groups.has(key)) {
-          groups.set(key, { key, actual: 0, plannedSched: 0, fullShift: 0, late: 0 });
+        if (el) {
+            el.addEventListener("input", saveDraft);
+            if (el.tagName === "SELECT") {
+                el.addEventListener("change", saveDraft);
+            }
         }
-        const g = groups.get(key);
-        if (r.isAbsent) {
-          g.plannedSched += 1;
-        } else {
-          g.actual += 1;
-          g.plannedSched += 1;
-          if (!r.isMissingOut && r.earlyMins === 0 && r.actualWorkHours >= r.plannedHours - 0.15) g.fullShift += 1;
-          if (r.lateMins > 0) g.late += 1;
+    });
+
+    function setToday() {
+        if (!inboundDate.value) {
+            const now = new Date();
+            inboundDate.value = now.getFullYear() + "-" +
+                String(now.getMonth() + 1).padStart(2, "0") + "-" +
+                String(now.getDate()).padStart(2, "0");
         }
-      });
-
-      const sortedKeys = [...groups.keys()].sort();
-      const tbody = document.getElementById("summaryTableBody");
-
-      if (sortedKeys.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">
-              Không có dữ liệu cho ngày <b>${formatDisplayDate(currentDate)}</b>. Hãy chọn ngày khác hoặc nhập dữ liệu lịch làm.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      let sumPlan = 0, sumAct = 0, sumFull = 0, sumLate = 0;
-
-      tbody.innerHTML = sortedKeys.map(k => {
-        const g = groups.get(k);
-        const plan = externalSchedule ? g.plannedSched : (plannedByGroup[k] !== undefined ? plannedByGroup[k] : g.actual);
-        const diff = g.actual - plan;
-        const rate = plan > 0 ? ((g.actual / plan) * 100).toFixed(0) : 100;
-
-        sumPlan += plan;
-        sumAct += g.actual;
-        sumFull += g.fullShift;
-        sumLate += g.late;
-
-        const diffBadge = diff === 0
-          ? `<span class="text-emerald-600 font-semibold">0 (Đủ)</span>`
-          : (diff < 0
-            ? `<span class="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded">${diff}</span>`
-            : `<span class="text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded">+${diff}</span>`);
-
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="px-4 py-2.5 font-semibold text-slate-800">${k}</td>
-            <td class="px-4 py-2.5 text-center">
-              <input type="number" min="0" value="${plan}" onchange="updatePlannedCount('${k}', this.value)"
-                class="w-16 text-center border border-slate-300 rounded px-1.5 py-1 text-xs font-semibold focus:ring-2 focus:ring-blue-500" />
-            </td>
-            <td class="px-4 py-2.5 text-center font-bold text-slate-900">${g.actual}</td>
-            <td class="px-4 py-2.5 text-center">${diffBadge}</td>
-            <td class="px-4 py-2.5 text-center text-emerald-700 font-medium">${g.fullShift} / ${g.actual}</td>
-            <td class="px-4 py-2.5 text-center text-amber-700">${g.late}</td>
-            <td class="px-4 py-2.5 text-center">
-              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${rate >= 100 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${rate}%</span>
-            </td>
-          </tr>
-        `;
-      }).join("") + `
-        <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-          <td class="px-4 py-3">TỔNG CỘNG</td>
-          <td class="px-4 py-3 text-center">${sumPlan}</td>
-          <td class="px-4 py-3 text-center">${sumAct}</td>
-          <td class="px-4 py-3 text-center">${sumAct - sumPlan}</td>
-          <td class="px-4 py-3 text-center text-emerald-700">${sumFull}</td>
-          <td class="px-4 py-3 text-center text-amber-700">${sumLate}</td>
-          <td class="px-4 py-3 text-center">${sumPlan ? ((sumAct / sumPlan) * 100).toFixed(1) : 100}%</td>
-        </tr>
-      `;
     }
 
-    function renderChart() {
-      const counts = {
-        FULL_OK: processedRecords.filter(r => r.evalCode === "FULL_OK").length,
-        LATE_IN: processedRecords.filter(r => r.evalCode === "LATE_IN").length,
-        EARLY_OUT: processedRecords.filter(r => r.evalCode === "EARLY_OUT").length,
-        MISSING_OUT: processedRecords.filter(r => r.evalCode === "MISSING_OUT").length,
-        ABSENT: processedRecords.filter(r => r.evalCode === "ABSENT").length,
-        SHIFT_MISMATCH: processedRecords.filter(r => r.evalCode === "SHIFT_MISMATCH").length
-      };
+    staff.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") { e.preventDefault(); shippingId.focus(); shippingId.select(); }
+    });
 
-      const ctx = document.getElementById("statusChart").getContext("2d");
-      if (statusChartInstance) statusChartInstance.destroy();
+    shippingId.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") { e.preventDefault(); mtb.focus(); mtb.select(); }
+    });
 
-      statusChartInstance = new Chart(ctx, {
-        type: "doughnut",
-        data: {
-          labels: ["Đủ ca & Đúng giờ", "Đi muộn (Đủ công)", "Về sớm / Thiếu giờ", "Lỗi / Thiếu Clock-out", "Vắng mặt / Sai ca"],
-          datasets: [{
-            data: [counts.FULL_OK, counts.LATE_IN, counts.EARLY_OUT, counts.MISSING_OUT, counts.ABSENT + counts.SHIFT_MISMATCH],
-            backgroundColor: ["#10b981", "#f59e0b", "#f97316", "#ef4444", "#6366f1"],
-            borderWidth: 2,
-            borderColor: "#ffffff"
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: "65%",
-          plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
-          }
-        }
-      });
+    mtb.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") { e.preventDefault(); inputSku.focus(); inputSku.select(); }
+    });
 
-      document.getElementById("chartLegendNote").innerHTML = `
-        <div class="flex justify-between"><span>✅ Đủ ca & đúng giờ:</span><b>${counts.FULL_OK} NV</b></div>
-        <div class="flex justify-between"><span>⚠️ Đi muộn nhưng làm đủ giờ:</span><b>${counts.LATE_IN} NV</b></div>
-        <div class="flex justify-between"><span>🚨 Về sớm / Thiếu Out / Vắng:</span><b>${counts.EARLY_OUT + counts.MISSING_OUT + counts.ABSENT} NV</b></div>
-      `;
-    }
-
-    function applyFilters() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const fShift = document.getElementById("filterShift").value;
-      const fTeam = document.getElementById("filterTeam").value;
-      const fAgency = document.getElementById("filterAgency").value;
-      const fEval = document.getElementById("filterEval").value;
-
-      const filtered = processedRecords.filter(r => {
-        if (q && !r.name.toLowerCase().includes(q) && !r.staffId.toLowerCase().includes(q) && !r.opsId.toLowerCase().includes(q)) return false;
-        if (fShift && r.shift !== fShift) return false;
-        if (fTeam && r.team !== fTeam) return false;
-        if (fAgency && r.agency !== fAgency) return false;
-        if (fEval && r.evalCode !== fEval) return false;
-        return true;
-      });
-
-      document.getElementById("filteredCount").textContent = filtered.length;
-      const tbody = document.getElementById("detailTableBody");
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="8" class="px-4 py-8 text-center text-slate-400 text-sm">
-              Không tìm thấy bản ghi nào phù hợp với bộ lọc hoặc ngày <b>${formatDisplayDate(currentDate)}</b>.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(r => `
-        <tr class="hover:bg-slate-50 transition ${r.isAbsent ? "bg-red-50/50" : ""}">
-          <td class="px-4 py-2.5">
-            <div class="font-semibold text-slate-900">${r.staffId}</div>
-            <div class="text-[11px] text-slate-400">Ops: ${r.opsId}</div>
-          </td>
-          <td class="px-4 py-2.5 font-medium text-slate-800">${r.name}</td>
-          <td class="px-4 py-2.5">
-            <span class="text-xs font-medium text-slate-700">${r.team}</span>
-            <span class="block text-[11px] text-slate-400">${r.agency}</span>
-          </td>
-          <td class="px-4 py-2.5">
-            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">${r.shift}</span>
-          </td>
-          <td class="px-4 py-2.5 text-center">
-            <span class="font-medium ${r.lateMins > 0 ? "text-amber-600 font-bold" : "text-slate-700"}">${r.clockIn || "--:--"}</span>
-            ${r.lateMins > 0 ? `<span class="block text-[10px] text-amber-600">+${r.lateMins}p muộn</span>` : ""}
-          </td>
-          <td class="px-4 py-2.5 text-center">
-            <span class="font-medium ${r.isMissingOut || r.earlyMins > 0 ? "text-rose-600 font-bold" : "text-slate-700"}">${r.clockOut || "Thiếu"}</span>
-            ${r.earlyMins > 0 ? `<span class="block text-[10px] text-rose-600">-${r.earlyMins}p sớm</span>` : ""}
-          </td>
-          <td class="px-4 py-2.5 text-center">
-            <span class="font-bold ${r.actualWorkHours >= r.plannedHours - 0.15 && !r.isMissingOut ? "text-emerald-600" : "text-rose-600"}">${r.actualWorkHours}h</span>
-            <span class="text-xs text-slate-400"> / ${r.plannedHours}h</span>
-          </td>
-          <td class="px-4 py-2.5">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${r.evalBadge}">
-              ${r.evalLabel}
-            </span>
-          </td>
-        </tr>
-      `).join("");
-    }
-
-    function openScheduleModal() {
-      document.getElementById("scheduleModal").classList.remove("hidden");
-      document.getElementById("scheduleModal").classList.add("flex");
-    }
-
-    function closeScheduleModal() {
-      document.getElementById("scheduleModal").classList.add("hidden");
-      document.getElementById("scheduleModal").classList.remove("flex");
-    }
-
-    function processPastedSchedule() {
-      const text = document.getElementById("pasteScheduleInput").value.trim();
-      if (!text) return;
-      const lines = text.split(/
-?
-/);
-      const map = new Map();
-
-      lines.forEach(line => {
-        const cols = line.split(/	|,|;/).map(c => c.trim()).filter(Boolean);
-        if (cols.length === 0) return;
-        let id = "", name = "", shift = "";
-        cols.forEach(c => {
-          if (/^(S\d{5,}|OPS\d+|\d{5,})$/i.test(c)) id = c.toUpperCase();
-          else if (/\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/.test(c)) shift = c.replace(/\s+/g, "");
-          else if (!name && c.length > 2) name = c;
+    document.querySelectorAll('input[name="condition"]').forEach(function(radio) {
+        radio.addEventListener("change", function() {
+            if (this.value === "SAI HÀNG") {
+                correctSkuBox.style.display = "flex";
+                correctSku.focus();
+                correctSku.select();
+            } else {
+                correctSkuBox.style.display = "none";
+                correctSku.value = "";
+            }
+            saveDraft();
         });
-        if (id) {
-          map.set(id, { staffId: id, name, shift });
+    });
+
+    inputSku.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            lookupSku();
+            inputQty.focus();
+            inputQty.select();
         }
-      });
+    });
 
-      if (map.size > 0) {
-        externalSchedule = map;
-        saveDateState();
-        document.getElementById("scheduleStatusText").innerHTML =
-          `Đã đồng bộ thành công <b>${map.size} nhân sự</b> từ sheet "Lịch làm" cho ngày <b>${formatDisplayDate(currentDate)}</b>. Hệ thống đã tự động lọc người vắng mặt và lệch ca.`;
-        refreshAll();
-        closeScheduleModal();
-      } else {
-        alert("Không tìm thấy mã nhân viên hợp lệ (ví dụ: S181627 hoặc Ops ID) trong dữ liệu vừa dán.");
-      }
+    inputQty.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const condition = document.querySelector('input[name="condition"]:checked').value;
+            if (condition === "SAI HÀNG") {
+                correctSku.focus();
+                correctSku.select();
+            } else {
+                addToQueue();
+            }
+        }
+    });
+
+    correctSku.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") { e.preventDefault(); addToQueue(); }
+    });
+
+    document.getElementById("btnAdd").addEventListener("click", addToQueue);
+
+    async function lookupSku() {
+        const sku = inputSku.value.trim();
+
+        if (!sku) {
+            inventoryBox.innerHTML = "Vui lòng nhập SKU để tra cứu.";
+            locCount.textContent = "0 LOCATIONS";
+            return;
+        }
+
+        inventoryBox.innerHTML = "ĐANG TRA DỮ LIỆU TỪ RAM...";
+        locCount.textContent = "ĐANG TÌM...";
+
+        const url = PYTHON_API_URL + "/lookup?sku=" + encodeURIComponent(sku);
+
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            const result = await response.json();
+
+            if (result.status === "not_found") {
+                inventoryBox.innerHTML = "Không tìm thấy SKU trong ONH.";
+                locCount.textContent = "0 LOCATIONS";
+                return;
+            }
+
+            if (result.status !== "success") {
+                throw new Error(result.message || "Không thể tra cứu SKU.");
+            }
+
+            renderInventoryData(result.data);
+
+        } catch (error) {
+            console.error("Lỗi tra cứu SKU:", error);
+            inventoryBox.innerHTML = "Không thể tra dữ liệu từ Server Python.";
+            locCount.textContent = "0 LOCATIONS";
+        }
     }
 
-    function resetScheduleData() {
-      externalSchedule = null;
-      document.getElementById("pasteScheduleInput").value = "";
-      saveDateState();
-      loadDateState(currentDate);
-      refreshAll();
-      closeScheduleModal();
+    function renderInventoryData(data) {
+        if (!Array.isArray(data) || data.length === 0) {
+            inventoryBox.innerHTML = "Không có dữ liệu phù hợp.";
+            locCount.textContent = "0 LOCATIONS";
+            return;
+        }
+
+        const rowsHtml = data.map(function(row) {
+            return `
+                <tr>
+                    <td>${escapeHtml(row[0] || "")}</td>
+                    <td>${escapeHtml(row[1] || "")}</td>
+                    <td>${escapeHtml(row[2] || "")}</td>
+                    <td>${escapeHtml(row[3] || "")}</td>
+                </tr>
+            `;
+        }).join("");
+
+        inventoryBox.innerHTML = `
+            <div class="inventory-content">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>SKU NAME</th>
+                            <th>QTY</th>
+                            <th>LOCATION</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
+        `;
+
+        locCount.textContent = data.length + " LOCATIONS";
     }
 
-    function exportCSV() {
-      const headers = ["Ngay", "Staff ID", "Ops ID", "Ho va Ten", "Bo phan", "Agency", "Ca dang ky", "Gio vao", "Gio ra", "Di muon (phut)", "Ve som (phut)", "Gio cong thuc te", "Gio ke hoach", "Danh gia doi chieu"];
-      const rows = processedRecords.map(r => [
-        currentDate, r.staffId, r.opsId, `"${r.name}"`, r.team, r.agency, r.shift, r.clockIn, r.clockOut,
-        r.lateMins, r.earlyMins, r.actualWorkHours, r.plannedHours, `"${r.evalLabel}"`
-      ]);
-      const csvContent = "﻿" + [headers.join(","), ...rows.map(e => e.join(","))].join("
-");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `Doi_chieu_cham_cong_VNDB_${currentDate}.csv`;
-      link.click();
+    function addToQueue() {
+        const skuValue = inputSku.value.trim();
+        const qtyValue = parseInt(inputQty.value, 10) || 0;
+        const staffValue = staff.value.trim();
+        const shippingIdValue = shippingId.value.trim();
+        const mtbValue = mtb.value.trim();
+        const conditionValue = document.querySelector('input[name="condition"]:checked').value;
+        const correctSkuValue = correctSku.value.trim();
+
+        if (!skuValue) { alert("Vui lòng nhập SKU!"); inputSku.focus(); return; }
+        if (qtyValue <= 0) { alert("Qty phải lớn hơn 0!"); inputQty.focus(); return; }
+        if (conditionValue === "SAI HÀNG" && !correctSkuValue) {
+            alert("Vui lòng nhập SKU đúng!"); correctSku.focus(); return;
+        }
+
+        const item = {
+            date: inboundDate.value,
+            warehouse: warehouse.value,
+            sku: skuValue,
+            qty: qtyValue,
+            note: conditionValue,
+            shippingId: shippingIdValue,
+            mtb: mtbValue,
+            staff: staffValue || "N/A",
+            time: new Date().toLocaleTimeString("vi-VN"),
+            correctSku: conditionValue === "SAI HÀNG" ? correctSkuValue : "",
+            pallet: shippingIdValue,
+            packageCode: mtbValue
+        };
+
+        queue.push(item);
+
+        recentSkuBox.innerHTML = `
+            <div style="text-align:left; width:100%; padding:10px;">
+                <p><b>SKU:</b> ${escapeHtml(item.sku)}</p>
+                <p><b>MTB:</b> ${escapeHtml(item.mtb || "-")}</p>
+                <p><b>SKU đúng:</b> ${escapeHtml(item.correctSku || "-")}</p>
+                <p><b>QTY:</b> ${item.qty}</p>
+                <p><b>Condition:</b> ${escapeHtml(item.note)}</p>
+                <p><b>Warehouse:</b> ${escapeHtml(item.warehouse)}</p>
+                <p><b>Staff:</b> ${escapeHtml(item.staff)}</p>
+                <p><b>Shipping ID:</b> ${escapeHtml(item.shippingId || "-")}</p>
+            </div>
+        `;
+
+        renderQueue();
+
+        inputSku.value = "";
+        inputQty.value = "1";
+        correctSku.value = "";
+        correctSkuBox.style.display = "none";
+        document.querySelector('input[name="condition"][value="GOOD"]').checked = true;
+
+        saveDraft();
+        inputSku.focus();
     }
 
-    function refreshAll() {
-      buildRecords();
-      initFilters();
-      updateKPIs();
-      renderSummaryTable();
-      renderChart();
-      applyFilters();
+    function renderQueue() {
+        queueCount.textContent = queue.length + " SKU";
+
+        if (queue.length === 0) {
+            queueTableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center; color:#6b83a6; padding:30px;">
+                        Chưa có SKU trong queue
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        queueTableBody.innerHTML = queue.map(function(item, index) {
+            return `
+                <tr>
+                    <td style="color:#00d2ff; font-weight:bold;">${escapeHtml(item.sku)}</td>
+                    <td>${escapeHtml(item.mtb || "-")}</td>
+                    <td>${escapeHtml(item.note)}</td>
+                    <td>${escapeHtml(item.warehouse)} / ${escapeHtml(item.staff)} / ${escapeHtml(item.shippingId || "-")}</td>
+                    <td>${escapeHtml(item.correctSku || "-")}</td>
+                    <td>${item.qty}</td>
+                    <td style="text-align:center;">
+                        <button class="btn-delete" onclick="removeItem(${index})">Xóa</button>
+                    </td>
+                </tr>
+            `;
+        }).join("");
     }
 
-    loadDateState(currentDate);
-    refreshAll();
-  </script>
+    function removeItem(index) {
+        queue.splice(index, 1);
+        renderQueue();
+        saveDraft();
+    }
+    window.removeItem = removeItem;
+
+    document.getElementById("btnClear").addEventListener("click", function() {
+        if (queue.length === 0) return;
+        if (confirm("Xóa tất cả dữ liệu tạm?")) {
+            queue = [];
+            renderQueue();
+            recentSkuBox.innerHTML = "Chưa có thông tin SKU";
+            localStorage.removeItem("draft_queue");
+            inputSku.focus();
+        }
+    });
+
+    document.getElementById("btnResetInventory").addEventListener("click", async function() {
+        inventoryBox.innerHTML = "ĐANG LÀM MỚI RAM...";
+        try {
+            const res = await fetch(PYTHON_API_URL + "/reload");
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            alert("Đã cập nhật RAM thành công!");
+            lookupSku();
+        } catch(e) {
+            alert("Lỗi khi kết nối Python Server: " + e.message);
+        }
+    });
+
+    btnSave.addEventListener("click", saveToSheet);
+
+    async function saveToSheet() {
+        if (queue.length === 0) {
+            alert("Queue đang trống!");
+            return;
+        }
+
+        const oldText = btnSave.textContent;
+        btnSave.disabled = true;
+        btnSave.textContent = "ĐANG LƯU...";
+
+        try {
+            const payload = JSON.stringify({ items: queue });
+
+            const response = await fetch(GAS_SCRIPT_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "text/plain"
+                },
+                body: payload
+            });
+
+            const result = await response.json();
+            if (result.status !== "success") {
+                throw new Error(result.message || "Lỗi không xác định từ Google Sheet");
+            }
+
+            alert("Đã lưu thành công " + queue.length + " SKU vào Google Sheet!");
+            queue = [];
+            renderQueue();
+            recentSkuBox.innerHTML = "Chưa có thông tin SKU";
+            localStorage.removeItem("draft_queue");
+            inputSku.focus();
+
+        } catch (error) {
+            console.error("Lỗi gửi dữ liệu:", error);
+            alert("Không thể gửi dữ liệu: " + error.message);
+        } finally {
+            btnSave.disabled = false;
+            btnSave.textContent = oldText;
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    loadDraft();
+    setToday();
+    inputSku.focus();
+</script>
+
 </body>
 </html>
